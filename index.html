@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233255a4'/%3E%3Crect x='7' y='9' width='8' height='8' rx='1.5' fill='none' stroke='%23ff48b0' stroke-width='2.4'/%3E%3Crect x='17' y='15' width='8' height='8' rx='1.5' fill='none' stroke='%23ffd400' stroke-width='2.4'/%3E%3C/svg%3E">
+<title>XLeRobot 提示詞小幫手 · 第 2 堂</title>
+<style>
+  :root {
+    --bg: #f3ebdd; --bg-elev: #ece2cf; --panel: #fbf7ef; --panel-2: #f6efe2; --panel-3: #ebe1cd;
+    --line: rgba(36, 48, 88, .15); --line-2: rgba(36, 48, 88, .3);
+    --ink: #1c2440; --ink-2: #2f3858; --muted: #5d607a; --faint: #8b8899;
+    --blue: #3255a4; --blue-hi: #4a6fc4; --pink: #ff48b0; --yellow: #ffd400;
+    --blue-soft: rgba(50, 85, 164, .1); --ok: #11845c; --ok-soft: rgba(17, 132, 92, .1);
+    --danger: #d12d68; --danger-soft: rgba(209, 45, 104, .09); --hi: rgba(255, 228, 70, .75);
+    --sh-2: 0 1px 1px rgba(70, 52, 22, .14), 0 12px 22px -16px rgba(70, 52, 22, .45);
+    --sh-3: 0 2px 2px rgba(70, 52, 22, .12), 0 26px 40px -22px rgba(70, 52, 22, .55);
+    --hand: "Kaiti TC", "BiauKai", "DFKai-SB", "標楷體", "STKaiti", "KaiTi", serif;
+    --serif: "Songti TC", "Noto Serif TC", "Source Han Serif TC", "PMingLiU", "MingLiU", serif;
+    --sans: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+    --mono: "JetBrains Mono", "Cascadia Mono", Consolas, "Courier New", monospace;
+    --tex: url("assets/paper.webp");
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 19px; }
+  body { margin: 0; color: var(--ink); font-family: var(--sans); line-height: 1.55; background: var(--tex) center / 640px auto repeat, var(--bg); min-height: 100vh; }
+  button, input { font: inherit; color: inherit; }
+  img { display: block; max-width: 100%; }
+
+  /* ---------- shell: ring-bound notebook sidebar + paper page ---------- */
+  .app { display: grid; grid-template-columns: 268px minmax(0, 1fr); min-height: 100vh; }
+  .side { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 22px 34px 22px 18px; background: var(--tex) 0 0 / 640px auto, var(--bg-elev); border-right: 1px solid var(--line-2); box-shadow: 6px 0 18px -14px rgba(60, 44, 20, .55); }
+  .side::after { content: ""; position: absolute; top: 0; bottom: 0; right: 7px; width: 12px; pointer-events: none; background: radial-gradient(circle at 6px 13px, #d8ccb6 0 4px, rgba(70, 52, 22, .35) 4.4px 5px, transparent 5.4px) 0 0 / 12px 30px repeat-y; }
+  .brand { background: #fffdf8; padding: 14px 14px 12px; border-radius: 4px; box-shadow: var(--sh-2); transform: rotate(-1.5deg); margin: 6px 0 26px; position: relative; }
+  .brand::before { content: ""; position: absolute; top: -10px; left: 50%; width: 76px; height: 20px; margin-left: -38px; background: rgba(255, 212, 0, .7); transform: rotate(3deg); }
+  .brand b { display: block; font-family: var(--serif); font-size: 1.25rem; font-weight: 900; }
+  .brand span { font-size: .78rem; color: var(--muted); letter-spacing: .06em; }
+  .nav-caption { font: 700 .72rem/1 var(--hand); letter-spacing: .14em; color: var(--pink); padding-left: 10px; margin: 0 0 10px; }
+  .nav { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .nav-item { position: relative; isolation: isolate; width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 8px; border: 0; background: none; text-align: left; cursor: pointer; color: var(--ink-2); font-size: .95rem; border-radius: 4px; }
+  .nav-item::before { content: ""; position: absolute; z-index: -1; left: 2px; right: 6px; top: 7px; bottom: 5px; border-radius: 3px 10px 4px 12px; background: var(--hi); transform-origin: left center; transform: scaleX(0) skewX(-8deg); transition: transform .5s cubic-bezier(.65, 0, .35, 1); }
+  .nav-item:hover::before { transform: scaleX(.18) skewX(-8deg); }
+  .nav-item[aria-current="step"] { color: var(--ink); font-weight: 800; }
+  .nav-item[aria-current="step"]::before { transform: scaleX(1) skewX(-8deg); }
+  .nav-item:disabled { cursor: not-allowed; color: var(--faint); }
+  .nav-num { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid currentColor; font: 800 .8rem/1 var(--mono); }
+  .nav-item.done .nav-num { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .side-note { margin-top: 26px; padding: 12px 14px; border: 1px dashed var(--line-2); border-radius: 4px; background: var(--panel); transform: rotate(.6deg); font-size: .8rem; color: var(--muted); }
+  .side-note b { display: block; color: var(--ink); font-size: .85rem; }
+
+  .main { min-width: 0; display: flex; flex-direction: column; }
+  .topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 16px; padding: 14px 34px; background: var(--tex) 0 0 / 640px auto, color-mix(in srgb, var(--bg) 92%, transparent); border-bottom: 2px dashed var(--line-2); }
+  .crumb { display: grid; line-height: 1.2; }
+  .crumb small { color: var(--muted); font-size: .72rem; }
+  .crumb strong { font-family: var(--serif); font-weight: 800; font-size: 1.1rem; }
+  .topbar .grow { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1.5px solid var(--line-2); border-radius: 6px; background: var(--panel); font-size: .8rem; color: var(--ink-2); white-space: nowrap; }
+  .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+  .pill.link { cursor: pointer; }
+  .pill.link:hover { border-color: var(--blue); color: var(--blue); }
+  .dots { display: none; gap: 6px; }
+  .dots span { width: 10px; height: 10px; border-radius: 50%; background: var(--line-2); }
+  .dots span.on { background: var(--blue); width: 26px; border-radius: 6px; }
+  .dots span.done { background: var(--ok); }
+
+  #view { padding: 34px 34px 20px; max-width: 1240px; width: 100%; }
+  .page { animation: deal .55s cubic-bezier(.2, .8, .2, 1) both; }
+  @keyframes deal { from { opacity: 0; transform: translate(-6px, -18px) rotate(-1deg); } 60% { opacity: 1; } }
+
+  /* ---------- page intro: kicker stamp, serif title with pink swoosh, taped print ---------- */
+  .intro { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: center; margin-bottom: 26px; }
+  .kicker { display: inline-block; padding: 4px 10px; border: 2px solid var(--pink); border-radius: 3px; color: var(--pink); font: 700 .72rem/1 var(--mono); letter-spacing: .14em; transform: rotate(-2.5deg); }
+  h1 { position: relative; display: inline-block; margin: 16px 0 6px; font-family: var(--serif); font-weight: 900; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.15; letter-spacing: .01em; }
+  h1 svg { position: absolute; left: -4px; right: -4px; bottom: -14px; width: calc(100% + 8px); height: 18px; overflow: visible; }
+  h1 svg path { fill: none; stroke: var(--pink); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 600; stroke-dashoffset: 600; animation: draw 1s .25s cubic-bezier(.65, 0, .35, 1) forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .lead { margin: 18px 0 0; font-size: 1.1rem; color: var(--ink-2); max-width: 42em; }
+  .uses { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .uses span { font-size: .8rem; padding: 4px 10px; border-radius: 4px; background: var(--blue-soft); color: var(--blue); font-weight: 700; }
+  .uses span.l { background: rgba(255, 72, 176, .1); color: #b5267a; }
+  .print { position: relative; margin: 0; padding: 10px; background: #fffdf8; box-shadow: var(--sh-3); transform: rotate(2deg); border-radius: 2px; }
+  .print img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  .print.wide img { aspect-ratio: 2.14 / 1; }
+  .print::before { content: ""; position: absolute; top: -11px; left: 50%; width: 92px; height: 22px; margin-left: -46px; background: rgba(255, 72, 176, .45); transform: rotate(-4deg); }
+  .print.flip img { transform: scaleX(-1); }
+
+  /* ---------- panels ---------- */
+  .grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(270px, 1fr); gap: 22px; align-items: start; }
+  .col { display: grid; gap: 22px; min-width: 0; }
+  .panel { background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; padding: 20px 22px; box-shadow: var(--sh-2); }
+  .panel h2 { margin: 0 0 14px; font-family: var(--serif); font-weight: 800; font-size: 1.3rem; display: flex; align-items: center; gap: 10px; }
+  .step-no { display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none; border: 2px solid var(--pink); border-radius: 50%; color: var(--pink); font: 800 1rem/1 var(--hand); transform: rotate(-6deg); }
+
+  /* terminal: looks like the GUI 終端輸出 */
+  .term { border-radius: 8px; overflow: hidden; background: #161c2c; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
+  .term-bar { display: flex; align-items: center; gap: 7px; padding: 9px 14px; background: #222a3e; color: #aab3cc; font-size: .74rem; }
+  .term-bar i { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; }
+  .term-bar i:nth-child(2) { background: #febc2e; } .term-bar i:nth-child(3) { background: #28c840; }
+  .term-bar span { margin-left: 8px; }
+  .term pre { margin: 0; padding: 16px 18px 18px; color: #eef1f8; font: 1rem/1.75 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .term pre .p { color: #7ee2a8; user-select: none; }
+  .term mark { background: var(--yellow); color: #1c2440; font-weight: 800; padding: 1px 5px; border-radius: 3px; }
+  .copy-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 16px; }
+  .hint { color: var(--muted); font-size: .85rem; margin: 10px 0 0; }
+  .hint mark { background: var(--hi); padding: 0 4px; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 22px; border: 2px solid var(--ink); border-radius: 7px; background: var(--panel); color: var(--ink); font-weight: 800; font-size: 1rem; cursor: pointer; box-shadow: 3px 3px 0 var(--ink); transition: transform .12s, box-shadow .12s, background .2s; }
+  .btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+  .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+  .btn.primary { background: var(--blue); border-color: var(--ink); color: #fff9ef; box-shadow: 4px 4px 0 var(--pink); }
+  .btn.primary:hover { background: var(--blue-hi); box-shadow: 5px 5px 0 var(--pink); }
+  .btn.big { font-size: 1.2rem; padding: 15px 30px; }
+  .btn.ok { background: var(--ok); color: #fff; box-shadow: 4px 4px 0 var(--ink); }
+  .btn:disabled { background: var(--panel-3); color: var(--faint); border-color: var(--line-2); box-shadow: none; transform: none; cursor: not-allowed; }
+  .btn svg { width: 22px; height: 22px; }
+  .stamp { font: 800 1rem/1 var(--hand); color: var(--ok); border: 2.5px solid var(--ok); padding: 6px 10px; border-radius: 4px; transform: rotate(-6deg) scale(.6); opacity: 0; transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), opacity .2s; }
+  .stamp.show { opacity: 1; transform: rotate(-6deg) scale(1); }
+
+  /* numbered to-do list */
+  .todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; counter-reset: t; }
+  .todo li { counter-increment: t; display: grid; grid-template-columns: 38px 1fr; gap: 12px; align-items: start; font-size: 1.02rem; }
+  .todo li::before { content: counter(t); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--blue); color: #fff; font: 800 .95rem/1 var(--mono); }
+  .todo b { display: block; }
+  .todo small { color: var(--muted); font-size: .86rem; }
+  .key { display: inline-block; padding: 0 7px; border: 1.5px solid var(--ink-2); border-bottom-width: 3px; border-radius: 5px; background: #fff; font: 700 .82rem/1.6 var(--mono); }
+
+  /* sticky note fun fact */
+  .sticky { position: relative; padding: 24px 22px 20px; background: #fff3a6; box-shadow: var(--sh-3); transform: rotate(1.2deg); border-radius: 2px 2px 14px 2px; }
+  .sticky::before { content: ""; position: absolute; top: -10px; left: 24px; width: 84px; height: 22px; background: rgba(50, 85, 164, .28); transform: rotate(-5deg); }
+  .sticky h3 { margin: 0 0 8px; font: 800 1.25rem/1.2 var(--hand); color: #8a5a00; display: flex; align-items: center; gap: 8px; }
+  .sticky h3 svg { width: 24px; height: 24px; }
+  .sticky p { margin: 0 0 8px; font-size: .98rem; }
+  .sticky p:last-child { margin-bottom: 0; }
+  .sticky em { font-style: normal; background: linear-gradient(transparent 58%, rgba(255, 72, 176, .35) 58%); font-weight: 800; }
+
+  .alert { display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding: 16px 18px; border-radius: 8px; border: 2px solid var(--danger); background: var(--danger-soft); }
+  .alert svg { width: 30px; height: 30px; color: var(--danger); }
+  .alert b { color: var(--danger); display: block; font-size: 1.05rem; }
+  .alert.good { border-color: var(--ok); background: var(--ok-soft); }
+  .alert.good svg, .alert.good b { color: var(--ok); }
+
+  details.trouble { background: var(--panel); border: 1.5px dashed var(--line-2); border-radius: 8px; padding: 12px 18px; }
+  details.trouble summary { cursor: pointer; font-weight: 800; color: var(--blue); }
+  details.trouble ul { margin: 10px 0 2px; padding-left: 1.1em; }
+  details.trouble li { margin-bottom: 8px; font-size: .92rem; }
+  details.trouble code { font-family: var(--mono); background: var(--panel-3); padding: 0 4px; border-radius: 3px; }
+
+  /* finish page */
+  .finish { text-align: center; }
+  .finish .print { max-width: 640px; margin: 10px auto 24px; transform: rotate(-1deg); }
+  .finish h1 { margin-top: 6px; }
+  .checks { list-style: none; padding: 0; margin: 22px auto 0; max-width: 560px; display: grid; gap: 10px; text-align: left; }
+  .checks li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 7px; font-weight: 700; }
+  .checks li svg { width: 24px; height: 24px; flex: none; color: var(--faint); }
+  .checks li.done svg { color: var(--ok); }
+  .next-up { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 28px auto 0; max-width: 900px; text-align: left; }
+
+  /* bottom pager */
+  .pager { display: flex; justify-content: space-between; gap: 16px; padding: 18px 34px 40px; max-width: 1240px; }
+
+  @media (max-width: 1080px) {
+    .grid { grid-template-columns: 1fr; }
+    .intro { grid-template-columns: minmax(0, 1fr) 220px; }
+  }
+  @media (max-width: 860px) {
+    html { font-size: 17px; }
+    .app { grid-template-columns: 1fr; }
+    .side { display: none; }
+    .dots { display: flex; }
+    .topbar, #view, .pager { padding-left: 18px; padding-right: 18px; }
+    .intro { grid-template-columns: 1fr; }
+    .print { max-width: 240px; }
+    .arms, .next-up { grid-template-columns: 1fr; }
+    .settings { grid-template-columns: 1fr 1fr; }
+    .pill.hide-sm { display: none; }
+    .topbar { flex-wrap: wrap; gap: 8px 12px; padding-top: 10px; padding-bottom: 10px; }
+    .crumb { flex: 1 1 100%; } .crumb small { display: none; }
+    .topbar .grow { display: none; }
+    .term pre { white-space: pre; overflow-x: auto; font-size: .8rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    h1 svg path { stroke-dashoffset: 0; }
+  }
+  #view:focus { outline: none; }
+  /* ---------- lesson 2: prompt boxes that look like the GUI tutor composer ---------- */
+  .composer { border: 2px solid var(--ink-2); border-radius: 10px; background: #fffdf8; box-shadow: 3px 3px 0 var(--blue); overflow: hidden; }
+  .composer-bar { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--panel-3); border-bottom: 1.5px solid var(--line-2); font-size: .78rem; color: var(--ink-2); font-weight: 700; }
+  .composer-bar svg { width: 18px; height: 18px; color: var(--blue); }
+  .composer-text { margin: 0; padding: 14px 16px 16px; font: .98rem/1.7 var(--sans); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
+  .composer.small .composer-text { font-size: 1.05rem; }
+  .namebox { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .namebox code { font: 800 1.5rem/1 var(--sans); background: var(--hi); padding: 10px 16px; border-radius: 6px; letter-spacing: .06em; }
+  .namebox .ext { color: var(--muted); font: 700 1rem var(--mono); margin-left: -8px; }
+  .shot { margin: 16px 0 0; padding: 8px; background: #fffdf8; border: 1px solid var(--line-2); border-radius: 6px; box-shadow: var(--sh-2); }
+  .shot figcaption { margin-top: 6px; font-size: .8rem; color: var(--muted); text-align: center; }
+  .goal { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .goal li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #fffdf8; border: 1.5px solid var(--line-2); border-radius: 7px; font-weight: 700; }
+  .goal li svg { width: 24px; height: 24px; flex: none; color: var(--ok); }
+  details.hint { position: relative; background: var(--panel); border: 2px solid var(--line-2); border-left: 8px solid var(--pink); border-radius: 8px; padding: 0; box-shadow: var(--sh-2); }
+  details.hint + details.hint { margin-top: 18px; }
+  details.hint summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 14px; padding: 16px 20px; }
+  details.hint summary::-webkit-details-marker { display: none; }
+  details.hint .tag { flex: none; padding: 6px 12px; border-radius: 6px; background: var(--pink); color: #fff; font: 800 1rem/1 var(--hand); }
+  details.hint .what { font-family: var(--serif); font-weight: 800; font-size: 1.2rem; }
+  details.hint .when { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--muted); white-space: nowrap; }
+  details.hint .when svg { width: 18px; height: 18px; }
+  details.hint .chev { width: 26px; height: 26px; flex: none; color: var(--blue); transition: transform .25s; }
+  details.hint[open] .chev { transform: rotate(90deg); }
+  details.hint[open] summary { border-bottom: 2px dashed var(--line-2); }
+  details.hint .body { padding: 16px 20px 20px; }
+  details.hint .body > p { margin: 0 0 10px; font-size: 1.02rem; }
+  details.hint:nth-of-type(2) { border-left-color: var(--blue); } details.hint:nth-of-type(2) .tag { background: var(--blue); }
+  details.hint:nth-of-type(3) { border-left-color: var(--ok); } details.hint:nth-of-type(3) .tag { background: var(--ok); }
+  .wait { margin: 0 0 18px; padding: 12px 16px; border-radius: 8px; background: var(--blue-soft); border: 1.5px dashed var(--blue); color: var(--ink-2); font-size: .92rem; }
+  .wait b { color: var(--blue); }
+  .dl { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .dl li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; background: #fffdf8; border: 1.5px solid var(--line-2); border-radius: 7px; }
+  .dl b { display: block; font-family: var(--mono); }
+  .dl small { color: var(--muted); }
+  .dl a.btn { text-decoration: none; padding: 9px 16px; font-size: .9rem; }
+  .times { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  .times td { padding: 8px 10px; border-bottom: 1px dashed var(--line-2); }
+  .times td:first-child { font: 800 .9rem var(--mono); color: var(--pink); white-space: nowrap; width: 1%; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" aria-label="頁面">
+    <div class="brand"><b>提示詞小幫手</b><span>XLeRobot · 第 2 堂</span></div>
+    <p class="nav-caption">叫 AI 小老師寫程式</p>
+    <ol class="nav" id="nav"></ol>
+    <div class="side-note"><b>提示詞貼去哪裏？</b>GUI「Python 編程」頁右邊的「DeepSeek 程式導師」，最下面寫着「問 DeepSeek 關於你嘅程式…」那一格。</div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb"><small>XLeRobot / 第 2 堂 / 提示詞小幫手</small><strong id="crumb-title"></strong></div>
+      <div class="grow"></div>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+      <span class="pill" id="page-pill"></span>
+    </header>
+    <main id="view" tabindex="-1"></main>
+    <nav class="pager" id="pager" aria-label="上一頁／下一頁"></nav>
+  </div>
+</div>
+<script>
+(() => {
+  "use strict";
+  const STORE = "xlerobot-prompt-l2-v1";
+  const S = Object.assign({ done: {} }, safeLoad());
+  function safeLoad() { try { return JSON.parse(localStorage.getItem(STORE) || "{}") || {}; } catch (e) { return {}; } }
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) { /* private mode */ } };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  /* prompts and file names: one copy button each */
+  const PROMPTS = {
+    "v1": "請幫我寫一個完整嘅 Python 程式，叫「RGB 顏色偵探」：\n1. 用 OpenCV（cv2）打開電腦鏡頭（CAMERA = 0），畫面左右反轉，好似照鏡咁。\n2. 喺畫面正中間畫一個 120 × 120 像素嘅方格（BOX = 120），計出方格入面 R、G、B 嘅平均數。\n3. 用門檻 DIFF = 40 估顏色：\n   - R 比 G 同 B 都大過 DIFF → RED\n   - R 同 G 都比 B 大過 DIFF，而且 R 同 G 相差少過 DIFF → YELLOW\n   - G 比 R 大過 DIFF，而且 G 大過 B → GREEN\n   - B 比 R 大過 DIFF，而且 B 大過 G → BLUE\n   - 其他 → NOT SURE\n4. 方格用估到嘅顏色畫框，下面寫英文答案；左上角畫 R、G、B 三條長條，顯示三個數值。\n5. 每秒 print 一次「我睇到：紅色 R=… G=… B=…」。\n6. 程式要一直運行，直到我撳 Q 或者 Esc 先停，唔好設時間限制；停之前要 release 鏡頭。\n7. 只可以用一個 cv2.imshow 視窗，唔好用 namedWindow、trackbar 或者第二個視窗。\n8. 畫面上嘅字只用英文；CAMERA、BOX、DIFF 放喺程式最頂，每行加廣東話註解。",
+    "try": "請幫我寫一個完整嘅 Python 程式：用電腦鏡頭搵出紅色積木，用方框圈住佢。只用一個 cv2.imshow 視窗，撳 Q 或者 Esc 先停。",
+    "s1": "請幫我寫一個完整嘅 Python 程式，叫「方框偵探 第 1 步」：\n1. 用 OpenCV（cv2）打開電腦鏡頭（CAMERA = 0），畫面左右反轉。\n2. 逐粒像素檢查：R 比 G 同 B 都大過 DIFF = 60，就算係紅色。\n3. 整一張黑白圖：紅色嘅像素變白色，其他變黑色。\n4. 用 cv2.findContours 搵出白色嘅一忽忽，面積大過 MIN_AREA = 800 先用紅色方框圈住，上面寫 RED。\n5. 用 np.hstack 將鏡頭畫面同黑白圖左右並排，放喺同一個畫面顯示。\n6. 程式要一直運行，直到我撳 Q 或者 Esc 先停，唔好設時間限制；停之前要 release 鏡頭。\n7. 只可以用一個 cv2.imshow 視窗，唔好用 namedWindow、trackbar 或者第二個視窗。\n8. 畫面上嘅字只用英文；CAMERA、DIFF、MIN_AREA 放喺程式最頂，每行加廣東話註解。",
+    "s2": "請幫我寫一個完整嘅 Python 程式，叫「方框偵探 第 2 步」：\n1. 用 OpenCV（cv2）打開電腦鏡頭（CAMERA = 0），畫面左右反轉。\n2. 逐粒像素檢查四種顏色，門檻 DIFF = 60：\n   - RED：R 比 G 同 B 都大過 DIFF\n   - YELLOW：R 同 G 都比 B 大過 DIFF，而且 R 同 G 相差少過 DIFF\n   - GREEN：G 比 R 大過 DIFF，而且 G 大過 B\n   - BLUE：B 比 R 大過 DIFF，而且 B 大過 G\n3. 每種顏色各自整一張黑白圖，用 cv2.findContours 搵出一忽忽，面積大過 MIN_AREA = 800 先圈。\n4. 用嗰隻顏色畫方框，上面寫英文名（RED、YELLOW、GREEN、BLUE）。今次唔使顯示黑白圖，只顯示鏡頭畫面。\n5. 程式要一直運行，直到我撳 Q 或者 Esc 先停，唔好設時間限制；停之前要 release 鏡頭。\n6. 只可以用一個 cv2.imshow 視窗，唔好用 namedWindow、trackbar 或者第二個視窗。\n7. 畫面上嘅字只用英文；CAMERA、DIFF、MIN_AREA 放喺程式最頂，每行加廣東話註解。",
+    "s3": "請幫我寫一個完整嘅 Python 程式，叫「方框偵探 完成版」：\n1. 用 OpenCV（cv2）打開電腦鏡頭（CAMERA = 0），畫面左右反轉。\n2. 先用 cv2.GaussianBlur（5 × 5）將畫面整滑少少，減少雜點。\n3. 逐粒像素檢查四種顏色，門檻 DIFF = 60：\n   - RED：R 比 G 同 B 都大過 DIFF\n   - YELLOW：R 同 G 都比 B 大過 DIFF，而且 R 同 G 相差少過 DIFF\n   - GREEN：G 比 R 大過 DIFF，而且 G 大過 B\n   - BLUE：B 比 R 大過 DIFF，而且 B 大過 G\n4. 每種顏色各自整一張黑白圖，再用 cv2.morphologyEx（MORPH_OPEN，5 × 5）清走細碎白點。\n5. 用 cv2.findContours 搵出一忽忽，面積大過 MIN_AREA = 800 先圈；用嗰隻顏色畫方框，標籤用同色實心底、白色英文字。\n6. 畫面頂部加一條深色長條，用各自嘅顏色顯示每種顏色圈到幾多粒，例如 RED 2  YELLOW 1  GREEN 1  BLUE 1。\n7. 每秒 print 一次總數，例如「圈到 5 粒積木：紅色 2 粒，黃色 1 粒……」。\n8. 程式要一直運行，直到我撳 Q 或者 Esc 先停，唔好設時間限制；停之前要 release 鏡頭。\n9. 只可以用一個 cv2.imshow 視窗，唔好用 namedWindow、trackbar 或者第二個視窗。\n10. 畫面上嘅字只用英文；CAMERA、DIFF、MIN_AREA 放喺程式最頂，每行加廣東話註解。"
+};
+  const NAMES = { "name-v1": "顏色偵探", "name-v2": "方框偵探" };
+  const OWNER = { v1: "v1", "name-v1": "v1", try: "v2", s1: "v2", s2: "v2", s3: "v2", "name-v2": "v2" };
+
+  const ICON = {
+    copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+    check: '<path d="M5 12l5 5L20 7"/>',
+    bulb: '<path d="M9 16a5 5 0 1 1 6 0v2H9z"/><path d="M10 21h4"/><path d="M12 2v1M4.2 5.2l.7.7M2 12h1M21 12h1M19.1 5.9l.7-.7"/>',
+    hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 5.5v-2a1.5 1.5 0 0 1 3 0V12M14 5.5a1.5 1.5 0 0 1 3 0V12M17 7.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4 15a1.5 1.5 0 0 1 2.5-1.6L8 15"/>',
+    left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>',
+    chat: '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>',
+    circlecheck: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+    download: '<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M7 11l5 5 5-5"/><path d="M12 4v12"/>',
+  };
+  const ic = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+  const swoosh = '<svg viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true"><path d="M2 12 C 70 4, 150 4, 298 9"/></svg>';
+
+  const copyBtn = (key, label, big = true) =>
+    `<div class="copy-row"><button type="button" class="btn primary${big ? " big" : ""}" data-copy="${key}">${ic("copy")}<span>${label}</span></button><span class="stamp" id="stamp-${key}">已複製！</span></div>`;
+  const promptBox = (key, label, small = false) =>
+    `<div class="composer${small ? " small" : ""}"><div class="composer-bar">${ic("chat")}<span>貼去「問 DeepSeek 關於你嘅程式…」</span></div><pre class="composer-text">${esc(PROMPTS[key])}</pre></div>${copyBtn(key, label)}`;
+  const nameBox = (key) =>
+    `<div class="namebox"><code>${NAMES[key]}</code><span class="ext">.py</span><button type="button" class="btn" data-copy="${key}">${ic("copy")}<span>複製檔名</span></button><span class="stamp" id="stamp-${key}">已複製！</span></div>`;
+  const todo = (items) => `<ol class="todo">${items.map(([b, s]) => `<li><div><b>${b}</b>${s ? `<small>${s}</small>` : ""}</div></li>`).join("")}</ol>`;
+  const sticky = (title, paras) => `<aside class="sticky"><h3>${ic("bulb")}${title}</h3>${paras.map((p) => `<p>${p}</p>`).join("")}</aside>`;
+  const trouble = (items) => `<details class="trouble"><summary>出錯怎麼辦？</summary><ul>${items.map((t) => `<li>${t}</li>`).join("")}</ul></details>`;
+  const alertBox = (title, body, good = false) => `<div class="alert${good ? " good" : ""}">${ic(good ? "check" : "hand")}<div><b>${title}</b>${body}</div></div>`;
+  const intro = (kicker, title, lead, img, alt) => `<div class="intro"><div><span class="kicker">${kicker}</span><br><h1>${title}${swoosh}</h1><p class="lead">${lead}</p></div><figure class="print"><img src="assets/${img}" alt="${alt}"></figure></div>`;
+  const shot = (img, alt, cap) => `<figure class="shot"><img src="assets/${img}" alt="${alt}" loading="lazy">${cap ? `<figcaption>${cap}</figcaption>` : ""}</figure>`;
+  const goal = (items) => `<ul class="goal">${items.map((t) => `<li>${ic("circlecheck")}${t}</li>`).join("")}</ul>`;
+  const panel = (no, title, inner) => `<div class="panel"><h2>${no ? `<span class="step-no">${no}</span>` : ""}${title}</h2>${inner}</div>`;
+
+  const TROUBLE = [
+    "出現「只支援單一 OpenCV imshow 預覽」：AI 開了兩個視窗。按「還原返之前嘅程式」，再貼一次提示詞。",
+    "出現「搵唔到鏡頭」：先關閉「AI 鏡頭」和其他用緊鏡頭的程式；再不行，把程式最上面的 <code>CAMERA = 0</code> 改成 <code>1</code>。",
+    "程式出現紅色錯誤：在 AI 小老師按「＋附上我嘅程式」，再問「點解出錯？點樣改？」。",
+    "按了「喺電腦試一次」說不能開鏡頭：要按上面藍色的「喺電腦試玩」。",
+    "AI 等了很久都未寫好：再等 30 秒；再不行，請老師幫忙。",
+  ];
+
+  const PAGES = [
+    { key: "how", nav: "點樣用", title: "先看一次：點樣用提示詞" },
+    { key: "v1", nav: "第 1 版：顏色偵探", title: "第 1 版：RGB 顏色偵探" },
+    { key: "v2", nav: "第 2 版：方框偵探", title: "第 2 版：方框偵探" },
+    { key: "teacher", nav: "老師用", title: "老師用：完成版程式" },
+  ];
+
+  const VIEW = {
+    how: () => `<section class="page">
+      ${intro("STEP 00 · 準備", "提示詞怎樣用？", "複製一段「提示詞」，交給 GUI 裏的 AI 小老師，它就會幫你寫好整個程式。", "hero.webp", "鏡頭看着紅色積木，旁邊有 R、G、B 數值柱的插圖")}
+      <div class="grid">
+        <div class="col">
+          ${panel("1", "開一個新檔案", todo([
+            ["去 GUI 的「Python 編程」頁", "按左上角「作品」→「新增檔案」。"],
+            ["名稱貼上這一版的檔名，再按「建立」", "每一版的頁面都有「複製檔名」按鈕。新檔案不會蓋掉舊程式。"]]))}
+          ${panel("2", "把提示詞交給 AI 小老師", todo([
+            ["在這個網頁按「複製提示詞」", ""],
+            ["在右邊「DeepSeek 程式導師」最下面那一格，按 <span class=\"key\">Ctrl</span> + <span class=\"key\">V</span> 貼上", "那一格寫着「問 DeepSeek 關於你嘅程式…」。"],
+            ["按右下角 ↑ 送出，等 AI 寫好程式", "大約等 10 至 30 秒。"]]) + shot("gui-paste.webp", "GUI 右邊的 DeepSeek 程式導師，提示詞已貼在最下面的輸入格", "提示詞貼在最下面那一格，再按 ↑ 送出"))}
+          ${panel("3", "放入程式，開始運行", todo([
+            ["按 AI 回覆下面的「放入我嘅程式」", ""],
+            ["上面揀「電腦試玩」，再按藍色「喺電腦試玩」", "按下去會自動儲存，再開始運行。"],
+            ["鏡頭畫面在左邊「OpenCV」分頁出現", "程式會一直運行，不會自己停。"],
+            ["想停：按畫面上面的「Q」或「Esc」，或按「停止」", ""]]) + shot("gui-reply.webp", "AI 小老師的回覆，下面有「放入我嘅程式」按鈕", "AI 寫好程式後，按「放入我嘅程式」") + shot("gui-run.webp", "GUI 左邊的 OpenCV 分頁顯示鏡頭畫面，紅色積木被方格框住", "鏡頭畫面在「OpenCV」分頁；右上角有「Q」和「Esc」"))}
+        </div>
+        <div class="col">
+          ${alertBox("不要按「喺電腦試一次」", "AI 小老師下面的「喺電腦試一次」只會試簡單程式，打不開鏡頭。要按上面藍色的「喺電腦試玩」。")}
+          ${sticky("為甚麼提示詞要寫得這麼長？", ["AI 小老師只會跟你寫的要求做。", "要求寫得越清楚，例如<em>用哪個鏡頭、用甚麼規則、怎樣停</em>，寫出來的程式就越準。"])}
+          ${trouble(TROUBLE)}
+        </div>
+      </div>
+    </section>`,
+
+    v1: () => `<section class="page">
+      ${intro("活動一 · 第 1 版", "RGB 顏色偵探", "鏡頭看畫面中間的方格，計出 R、G、B 三個數字，再估是甚麼顏色。", "v1-frame.webp", "顏色偵探畫面：紅色積木在中間方格內，左上角有 R、G、B 長條，下面寫着 RED")}
+      <div class="grid">
+        <div class="col">
+          ${panel("1", "開新檔案，名稱：", nameBox("name-v1") + `<p class="hint">「作品」→「新增檔案」→ 貼上檔名 →「建立」</p>`)}
+          ${panel("2", "複製提示詞，交給 AI 小老師", promptBox("v1", "複製第 1 版提示詞"))}
+          ${panel("3", "放入程式，運行", todo([
+            ["按「放入我嘅程式」", ""],
+            ["按藍色「喺電腦試玩」", "鏡頭畫面在左邊「OpenCV」分頁出現。"],
+            ["把積木放在畫面中間的方格", "看看 R、G、B 三個數字和答案。"]]))}
+        </div>
+        <div class="col">
+          ${panel("", "做到了嗎？", goal(["方格在畫面中間", "左上角有 R、G、B 三條長條", "紅色積木放進方格，寫出 RED", "按 Q 或 Esc 才停，不會自己停"]))}
+          ${sticky("試一試", ["白紙放進方格，R、G、B 三個數字會怎樣？", "把 <em>DIFF = 40</em> 改成 20，再改成 80：哪一個比較常答 NOT SURE？"])}
+          ${trouble(TROUBLE)}
+        </div>
+      </div>
+    </section>`,
+
+    v2: () => `<section class="page">
+      ${intro("活動二 · 第 2 版", "方框偵探", "電腦逐粒像素找顏色，用方框圈住每一粒積木，還會數一數有幾粒。", "box-goal.webp", "方框偵探畫面：紅、黃、綠、藍積木各自被同色方框圈住，上面寫着每種顏色的數量")}
+      <div class="grid">
+        <div class="col">
+          ${panel("", "今次的目標", goal(["每一粒積木都有方框", "方框顏色＝積木顏色，上面寫英文名", "上面顯示每種顏色有幾粒", "一直運行，按 Q 或 Esc 才停"]))}
+          ${panel("1", "開新檔案，名稱：", nameBox("name-v2") + `<p class="hint">「作品」→「新增檔案」→ 貼上檔名 →「建立」</p>`)}
+          ${panel("2", "先自己試（2 分鐘）", `<p class="hint" style="margin:0 0 12px">用自己的說話叫 AI 小老師寫。不會打字？先複製這一句，再自己加要求：</p>` + promptBox("try", "複製這一句", true) + `<p class="hint">做不到目標也沒關係，老師會出提示。</p>`)}
+          <div class="wait"><b>提示要等老師說才打開。</b>老師會在第 3、6、8 分鐘出提示。先想一想：電腦怎樣知道積木「在哪裏」？</div>
+          <details class="hint"><summary><span class="tag">提示一</span><span class="what">先只找紅色</span><span class="when">${ic("clock")}第 3 分鐘</span>${ic("right").replace("<svg ", "<svg class=\"chev\" ")}</summary><div class="body">
+            <p>電腦逐粒像素檢查：紅色變<b>白色</b>，其他變<b>黑色</b>。白色的一忽，就是一粒積木；用方框圈住它。</p>
+            ${shot("box-1.webp", "左邊是鏡頭畫面，兩粒紅積木有方框；右邊是黑白圖，紅積木是白色", "左：鏡頭畫面　右：電腦眼中的紅色（黑白圖）")}
+            <div style="margin-top:16px">${promptBox("s1", "複製提示一")}</div></div></details>
+          <details class="hint"><summary><span class="tag">提示二</span><span class="what">四種顏色一起找</span><span class="when">${ic("clock")}第 6 分鐘</span>${ic("right").replace("<svg ", "<svg class=\"chev\" ")}</summary><div class="body">
+            <p>用回第 1 版的 R、G、B 規則，每種顏色各自找一次；方框用同一種顏色，再寫上英文名。</p>
+            ${shot("box-2.webp", "四種顏色的積木各自被同色方框圈住，寫着 RED、YELLOW、GREEN、BLUE", "")}
+            <div style="margin-top:16px">${promptBox("s2", "複製提示二")}</div></div></details>
+          <details class="hint"><summary><span class="tag">提示三</span><span class="what">數一數，整齊一點</span><span class="when">${ic("clock")}第 8 分鐘</span>${ic("right").replace("<svg ", "<svg class=\"chev\" ")}</summary><div class="body">
+            <p>上面加一條數量長條；標籤加底色；先模糊一點、再清走細小的白點，假方框會少很多。</p>
+            ${shot("box-goal.webp", "完成版：上面有一條長條寫着每種顏色的數量，標籤有底色", "")}
+            <div style="margin-top:16px">${promptBox("s3", "複製提示三")}</div></div></details>
+        </div>
+        <div class="col">
+          ${alertBox("一次只運行一個鏡頭程式", "運行前，先關閉「AI 鏡頭」。想換程式，先按「Q」或「停止」。")}
+          ${sticky("挑戰（做得快的組別）", ["把手放進畫面：手會不會被當成紅色？為甚麼？", "把 <em>DIFF</em> 改大，或把 <em>MIN_AREA</em> 改大，假方框會怎樣？"])}
+          ${trouble(TROUBLE)}
+        </div>
+      </div>
+    </section>`,
+
+    teacher: () => `<section class="page">
+      ${intro("TEACHER · 老師用", "完成版程式", "AI 小老師用不到（例如沒有網絡）時，可以直接下載完成版，再用 GUI 的「打開檔案」打開。", "hero.webp", "鏡頭看着紅色積木的插圖")}
+      <div class="grid">
+        <div class="col">
+          ${panel("", "下載完成版", `<ul class="dl">
+            ${[["color_detective.py", "第 1 版：RGB 顏色偵探"], ["color_boxes_step1.py", "方框偵探 · 提示一：只找紅色"], ["color_boxes_step2.py", "方框偵探 · 提示二：四種顏色"], ["color_boxes.py", "方框偵探 · 完成版（提示三）"]]
+              .map(([f, d]) => `<li><div><b>${f}</b><small>${d}</small></div><a class="btn" href="programs/${f}" download="${f}">${ic("download")}下載</a></li>`).join("")}
+          </ul><p class="hint">全部程式都會一直運行，按 OpenCV 畫面的「Q」或「Esc」，或按「停止」才停。</p>`)}
+        </div>
+        <div class="col">
+          ${panel("", "方框偵探 10 分鐘", `<table class="times"><tr><td>0–1</td><td>看目標</td></tr><tr><td>1–3</td><td>先自己試，用自己的說話問 AI</td></tr><tr><td>3</td><td>出提示一：只找紅色</td></tr><tr><td>6</td><td>出提示二：四種顏色</td></tr><tr><td>8–10</td><td>出提示三：數一數，整齊一點</td></tr></table>`)}
+          ${alertBox("用「喺電腦試玩」運行", "AI 小老師下面的「喺電腦試一次」打不開鏡頭。", true)}
+        </div>
+      </div>
+    </section>`,
+  };
+
+  /* ---------- router ---------- */
+  let cur = 0;
+  function go(i, focus = true) {
+    cur = Math.max(0, Math.min(PAGES.length - 1, i | 0));
+    if (location.hash !== "#" + PAGES[cur].key) history.replaceState(null, "", "#" + PAGES[cur].key);
+    render();
+    if (focus) { window.scrollTo(0, 0); document.getElementById("view").focus({ preventScroll: true }); }
+  }
+  function render() {
+    const p = PAGES[cur];
+    document.getElementById("view").innerHTML = VIEW[p.key]();
+    document.title = `${p.title} · 提示詞小幫手`;
+    document.getElementById("crumb-title").textContent = p.title;
+    document.getElementById("page-pill").textContent = `第 ${cur + 1} 頁 / 共 ${PAGES.length} 頁`;
+    document.getElementById("nav").innerHTML = PAGES.map((q, i) =>
+      `<li><button type="button" class="nav-item${S.done[q.key] ? " done" : ""}" data-go="${i}" ${i === cur ? 'aria-current="step"' : ""}><span class="nav-num">${S.done[q.key] ? "✓" : i + 1}</span>${q.nav}</button></li>`).join("");
+    document.getElementById("dots").innerHTML = PAGES.map((q, i) => `<span class="${i === cur ? "on" : S.done[q.key] ? "done" : ""}"></span>`).join("");
+    const prev = cur > 0 ? `<button type="button" class="btn" data-go="${cur - 1}">${ic("left")}上一頁</button>` : "<span></span>";
+    const next = cur < PAGES.length - 1 ? `<button type="button" class="btn primary" data-go="${cur + 1}">下一頁：${PAGES[cur + 1].nav}${ic("right")}</button>` : "<span></span>";
+    document.getElementById("pager").innerHTML = prev + next;
+  }
+
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {
+      const t = document.createElement("textarea");
+      t.value = text; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
+      document.body.appendChild(t); t.select();
+      let ok = false; try { ok = document.execCommand("copy"); } catch (e2) { ok = false; }
+      t.remove(); return ok;
+    }
+  }
+
+  document.addEventListener("click", async (ev) => {
+    const t = ev.target.closest("button");
+    if (!t) return;
+    if (t.dataset.go !== undefined) return go(+t.dataset.go);
+    if (t.dataset.copy) {
+      const key = t.dataset.copy, value = PROMPTS[key] ?? NAMES[key];
+      const span = t.querySelector("span"), old = span.textContent;
+      if (await copyText(value)) {
+        S.done[OWNER[key]] = true; save();
+        t.classList.add("ok"); span.textContent = NAMES[key] ? "已複製檔名" : "已複製！去 GUI 貼上";
+        const st = document.getElementById("stamp-" + key); if (st) st.classList.add("show");
+        document.querySelectorAll(".nav-item").forEach((b, i) => { if (S.done[PAGES[i].key]) { b.classList.add("done"); b.querySelector(".nav-num").textContent = "✓"; } });
+      } else { span.textContent = "複製不到，請自己選取文字"; }
+      setTimeout(() => { t.classList.remove("ok"); span.textContent = old; const st = document.getElementById("stamp-" + key); if (st) st.classList.remove("show"); }, 2600);
+    }
+  });
+  window.addEventListener("hashchange", () => { const i = PAGES.findIndex((p) => "#" + p.key === location.hash); if (i >= 0 && i !== cur) go(i); });
+
+  const start = PAGES.findIndex((p) => "#" + p.key === location.hash);
+  go(start >= 0 ? start : 0, false);
+})();
+</script>
+</body>
+</html>
