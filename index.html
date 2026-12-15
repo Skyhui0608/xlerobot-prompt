@@ -421,6 +421,7 @@
     { key: "how", nav: "怎樣用", title: "先看一次：怎樣用提示詞" },
     { key: "v1", nav: "第 1 版：顏色偵探", title: "第 1 版：RGB 顏色偵探" },
     { key: "v2", nav: "第 2 版：方框偵探", title: "第 2 版：方框偵探" },
+    { key: "ai", nav: "活動四：AI 顏色分類", title: "活動四：AI 顏色分類" },
     { key: "teacher", nav: "老師用", title: "老師用：完成版程式" },
   ];
 
@@ -500,6 +501,26 @@
           ${alertBox("一次只運行一個鏡頭程式", "運行前，先關閉「AI 鏡頭」。想換程式，先按「Q」或「停止」。")}
           ${sticky("挑戰（做得快的組別）", ["白色積木放在白紙上，電腦找得到嗎？為甚麼？", "把手放進畫面：手會被說成甚麼顏色？", "開燈或關燈之後，假方框多了嗎？按 B 重拍背景相試試。"])}
           ${trouble(TROUBLE)}
+        </div>
+      </div>
+    </section>`,
+
+    ai: () => `<section class="page">
+      ${intro("活動四 · AI 顏色分類", "AI 顏色分類", "把你訓練好的「模型 B：橙色／白色／其他」匯入 GUI，再運行 ai_color.py：機械人說出看到的顏色，橙色轉左，白色轉右。", "hero.webp", "鏡頭看着積木的插圖")}
+      <div class="grid">
+        <div class="col">
+          ${panel("1", "下載程式", `<ul class="dl"><li><div><b>ai_color.py</b><small>AI 顏色分類（不用密碼）</small></div><a class="btn primary" id="dl-ai" href="ai_color.py" download="ai_color.py">${ic("download")}下載</a></li></ul><p class="hint">在 GUI 的「Python 編程」頁按「打開檔案」，選 ai_color.py。</p>`)}
+          ${panel("2", "匯入模型", todo([
+            ["按「AI 設定」，再按「匯入 TensorFlow.js 模型」", "選齊 3 個檔案：model.json、metadata.json、weights.bin。"],
+            ["「目前模型」選你的模型", ""]]))}
+          ${panel("3", "開啟 AI 鏡頭，運行", todo([
+            ["按「預覽」→「AI 鏡頭」→「開啟 AI 鏡頭」", ""],
+            ["上面選「電腦試玩」，再按「喺電腦試玩」", ""],
+            ["把橙色或白色積木放到鏡頭前", "機械人說出顏色：橙色轉左，白色轉右。"]]))}
+        </div>
+        <div class="col">
+          ${alertBox("類別名要有「橙」或「白」字", "或者寫 orange／white，程式才認得。第三類叫「其他」。")}
+          ${sticky("試一試", ["把 SURE 由 80 改成 50，再改成 95：機械人有甚麼不同？", "白色積木放在白紙上，AI 認得到嗎？為甚麼？"])}
         </div>
       </div>
     </section>`,
