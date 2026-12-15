@@ -6,6 +6,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233255a4'/%3E%3Crect x='7' y='9' width='8' height='8' rx='1.5' fill='none' stroke='%23ff48b0' stroke-width='2.4'/%3E%3Crect x='17' y='15' width='8' height='8' rx='1.5' fill='none' stroke='%23ffd400' stroke-width='2.4'/%3E%3C/svg%3E">
 <title>XLeRobot 提示詞小幫手 · 第 2 堂</title>
 <style>
+
   :root {
     --bg: #f3ebdd; --bg-elev: #ece2cf; --panel: #fbf7ef; --panel-2: #f6efe2; --panel-3: #ebe1cd;
     --line: rgba(36, 48, 88, .15); --line-2: rgba(36, 48, 88, .3);
@@ -182,6 +183,7 @@
     *, *::before, *::after { animation: none !important; transition: none !important; }
     h1 svg path { stroke-dashoffset: 0; }
   }
+
   #view:focus { outline: none; }
   /* ---------- lesson 2: prompt boxes that look like the GUI tutor composer ---------- */
   .composer { border: 2px solid var(--ink-2); border-radius: 10px; background: #fffdf8; box-shadow: 3px 3px 0 var(--blue); overflow: hidden; }
@@ -221,6 +223,27 @@
   .dl a.btn { text-decoration: none; padding: 9px 16px; font-size: .9rem; }
   .times { width: 100%; border-collapse: collapse; font-size: .95rem; }
   .times td { padding: 8px 10px; border-bottom: 1px dashed var(--line-2); }
+  /* ---------- the 4 parts of a prompt ---------- */
+  .k1 { --c: #3255a4; --cs: rgba(50, 85, 164, .11); } .k2 { --c: #11845c; --cs: rgba(17, 132, 92, .11); }
+  .k3 { --c: #d12d68; --cs: rgba(209, 45, 104, .1); } .k4 { --c: #9a6400; --cs: rgba(255, 212, 0, .3); }
+  .lab { color: var(--c); font-weight: 800; white-space: nowrap; }
+  .composer-text .seg { display: block; border-left: 4px solid var(--c); padding: 1px 0 1px 10px; margin: 0 0 8px; }
+  .composer-text .seg:last-child { margin-bottom: 0; }
+  .four { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .four li { display: grid; grid-template-columns: 7.2em minmax(0, 1fr); gap: 10px; align-items: center; padding: 10px 14px; background: var(--cs); border-left: 6px solid var(--c); border-radius: 6px; }
+  .four li .lab { font-size: 1.05rem; }
+  .four li span { font-weight: 700; }
+  .builder { display: grid; gap: 12px; margin: 0 0 14px; }
+  .brow { padding: 10px 12px 12px; background: var(--cs); border-left: 6px solid var(--c); border-radius: 6px; }
+  .brow .bq { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .brow .bq small { color: var(--muted); font-weight: 700; }
+  .bopts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { padding: 8px 14px; border: 2px solid var(--c); border-radius: 999px; background: #fffdf8; color: var(--c); font: 800 .98rem/1.2 var(--sans); cursor: pointer; }
+  .chip:hover { background: #fff; transform: translate(-1px, -1px); }
+  .chip.on { background: var(--c); color: #fff; }
+  .chip.on::before { content: "✓ "; }
+  .missing { margin: 10px 0 0; color: var(--danger); font-weight: 700; font-size: .92rem; }
+  .tip { margin: 0 0 12px; padding: 10px 14px; border-radius: 7px; background: var(--hi); font-weight: 700; }
   .times td:first-child { font: 800 .9rem var(--mono); color: var(--pink); white-space: nowrap; width: 1%; }
 </style>
 </head>
@@ -253,15 +276,45 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   /* prompts and file names: one copy button each */
-  const PROMPTS = {
-    "v1": "請幫我寫一個完整嘅 Python 程式，叫「RGB 顏色偵探」：\n1. 用 OpenCV（cv2）打開電腦鏡頭（CAMERA = 0），畫面左右反轉，好似照鏡咁。\n2. 喺畫面正中間畫一個 120 × 120 像素嘅方格（BOX = 120），計出方格入面 R、G、B 嘅平均數。\n3. 用門檻 DIFF = 40 估顏色：\n   - R 比 G 同 B 都大過 DIFF → RED\n   - R 同 G 都比 B 大過 DIFF，而且 R 同 G 相差少過 DIFF → YELLOW\n   - G 比 R 大過 DIFF，而且 G 大過 B → GREEN\n   - B 比 R 大過 DIFF，而且 B 大過 G → BLUE\n   - 其他 → NOT SURE\n4. 方格用估到嘅顏色畫框，下面寫英文答案；左上角畫 R、G、B 三條長條，顯示三個數值。\n5. 每秒 print 一次「我睇到：紅色 R=… G=… B=…」。\n6. 程式要一直運行，直到我撳 Q 或者 Esc 先停，唔好設時間限制；停之前要 release 鏡頭。\n7. 只可以用一個 cv2.imshow 視窗，唔好用 namedWindow、trackbar 或者第二個視窗。\n8. 畫面上嘅字只用英文；CAMERA、BOX、DIFF 放喺程式最頂，每行加廣東話註解。",
-    "try": "請幫我寫一個完整嘅 Python 程式：用電腦鏡頭搵出紅色積木，用方框圈住佢。只用一個 cv2.imshow 視窗，撳 Q 或者 Esc 先停。",
-    "s1": "請幫我寫一個完整嘅 Python 程式，叫「方框偵探 第 1 步」：\n1. 用 OpenCV（cv2）打開電腦鏡頭（CAMERA = 0），畫面左右反轉。\n2. 逐粒像素檢查：R 比 G 同 B 都大過 DIFF = 60，就算係紅色。\n3. 整一張黑白圖：紅色嘅像素變白色，其他變黑色。\n4. 用 cv2.findContours 搵出白色嘅一忽忽，面積大過 MIN_AREA = 800 先用紅色方框圈住，上面寫 RED。\n5. 用 np.hstack 將鏡頭畫面同黑白圖左右並排，放喺同一個畫面顯示。\n6. 程式要一直運行，直到我撳 Q 或者 Esc 先停，唔好設時間限制；停之前要 release 鏡頭。\n7. 只可以用一個 cv2.imshow 視窗，唔好用 namedWindow、trackbar 或者第二個視窗。\n8. 畫面上嘅字只用英文；CAMERA、DIFF、MIN_AREA 放喺程式最頂，每行加廣東話註解。",
-    "s2": "請幫我寫一個完整嘅 Python 程式，叫「方框偵探 第 2 步」：\n1. 用 OpenCV（cv2）打開電腦鏡頭（CAMERA = 0），畫面左右反轉。\n2. 逐粒像素檢查四種顏色，門檻 DIFF = 60：\n   - RED：R 比 G 同 B 都大過 DIFF\n   - YELLOW：R 同 G 都比 B 大過 DIFF，而且 R 同 G 相差少過 DIFF\n   - GREEN：G 比 R 大過 DIFF，而且 G 大過 B\n   - BLUE：B 比 R 大過 DIFF，而且 B 大過 G\n3. 每種顏色各自整一張黑白圖，用 cv2.findContours 搵出一忽忽，面積大過 MIN_AREA = 800 先圈。\n4. 用嗰隻顏色畫方框，上面寫英文名（RED、YELLOW、GREEN、BLUE）。今次唔使顯示黑白圖，只顯示鏡頭畫面。\n5. 程式要一直運行，直到我撳 Q 或者 Esc 先停，唔好設時間限制；停之前要 release 鏡頭。\n6. 只可以用一個 cv2.imshow 視窗，唔好用 namedWindow、trackbar 或者第二個視窗。\n7. 畫面上嘅字只用英文；CAMERA、DIFF、MIN_AREA 放喺程式最頂，每行加廣東話註解。",
-    "s3": "請幫我寫一個完整嘅 Python 程式，叫「方框偵探 完成版」：\n1. 用 OpenCV（cv2）打開電腦鏡頭（CAMERA = 0），畫面左右反轉。\n2. 先用 cv2.GaussianBlur（5 × 5）將畫面整滑少少，減少雜點。\n3. 逐粒像素檢查四種顏色，門檻 DIFF = 60：\n   - RED：R 比 G 同 B 都大過 DIFF\n   - YELLOW：R 同 G 都比 B 大過 DIFF，而且 R 同 G 相差少過 DIFF\n   - GREEN：G 比 R 大過 DIFF，而且 G 大過 B\n   - BLUE：B 比 R 大過 DIFF，而且 B 大過 G\n4. 每種顏色各自整一張黑白圖，再用 cv2.morphologyEx（MORPH_OPEN，5 × 5）清走細碎白點。\n5. 用 cv2.findContours 搵出一忽忽，面積大過 MIN_AREA = 800 先圈；用嗰隻顏色畫方框，標籤用同色實心底、白色英文字。\n6. 畫面頂部加一條深色長條，用各自嘅顏色顯示每種顏色圈到幾多粒，例如 RED 2  YELLOW 1  GREEN 1  BLUE 1。\n7. 每秒 print 一次總數，例如「圈到 5 粒積木：紅色 2 粒，黃色 1 粒……」。\n8. 程式要一直運行，直到我撳 Q 或者 Esc 先停，唔好設時間限制；停之前要 release 鏡頭。\n9. 只可以用一個 cv2.imshow 視窗，唔好用 namedWindow、trackbar 或者第二個視窗。\n10. 畫面上嘅字只用英文；CAMERA、DIFF、MIN_AREA 放喺程式最頂，每行加廣東話註解。"
-};
+  const PROMPTS = {"v1": "【做甚麼】請幫我寫一個 Python 程式「顏色偵探」：用電腦鏡頭看積木，說出積木是甚麼顏色。\n【怎樣做】在畫面中間畫一個方格，計出方格裏 R、G、B 的平均數，再用這些規則：\n・紅色 RED：R 比 G 和 B 都大 40 以上\n・黃色 YELLOW：R 和 G 都比 B 大 40 以上，而且 R 和 G 相差少於 40\n・綠色 GREEN：G 最大，而且比 R 大 40 以上\n・藍色 BLUE：B 最大，而且比 R 大 40 以上\n・其他：NOT SURE\n【看到甚麼】左上角顯示 R、G、B 三個數字；方格下面用英文寫答案。\n【要注意】\n・一直運行，按 Q 或 Esc 才停。\n・只開一個視窗；畫面上的字用英文，註解用中文。\n・CAMERA = 0 和 DIFF = 40 寫在程式最上面，方便修改。", "s1": "【做甚麼】請幫我寫一個新的 Python 程式「方框偵探」：用電腦鏡頭找出紅色積木，用紅色方框圈住，上面寫 RED。\n【怎樣做】\n・逐粒像素檢查：R 比 G 和 B 都大 60 以上，就是紅色。\n・做一張黑白圖：紅色的像素變白色，其他變黑色。\n・白色連在一起的一忽，就是一粒積木；面積少於 800 的太細，不要。\n【看到甚麼】左邊是鏡頭畫面，右邊是黑白圖，兩個並排在同一個視窗。\n【要注意】\n・一直運行，按 Q 或 Esc 才停。\n・只開一個視窗；畫面上的字用英文，註解用中文。\n・CAMERA = 0、DIFF = 60、MIN_AREA = 800 寫在程式最上面，方便修改。", "s2": "【做甚麼】請修改我的「方框偵探」程式：除了紅色，也要找黃色、綠色和藍色積木。\n【怎樣做】每種顏色各做一張黑白圖，再找出白色的一忽。顏色規則（DIFF = 60）：\n・紅色 RED：R 比 G 和 B 都大 60 以上\n・黃色 YELLOW：R 和 G 都比 B 大 60 以上，而且 R 和 G 相差少於 60\n・綠色 GREEN：G 最大，而且比 R 大 60 以上\n・藍色 BLUE：B 最大，而且比 R 大 60 以上\n【看到甚麼】方框的顏色和積木一樣，方框上面寫英文名。這次只顯示鏡頭畫面，不用黑白圖。\n【要注意】其他保持不變：一直運行，按 Q 或 Esc 才停；只開一個視窗。", "s3": "【做甚麼】請再修改我的「方框偵探」程式：數一數每種顏色有幾粒積木，方框也要更準確、更好看。\n【怎樣做】\n・找顏色之前，先把畫面模糊一點。\n・每張黑白圖先清走細小的白點，假方框會少很多。\n【看到甚麼】\n・畫面上面加一條深色長條，寫出每種顏色有幾粒，例如 RED 2  YELLOW 1  GREEN 1  BLUE 1。\n・方框上的英文名加上同色的底，字用白色。\n【要注意】其他保持不變：一直運行，按 Q 或 Esc 才停；只開一個視窗。"};
   const NAMES = { "name-v1": "顏色偵探", "name-v2": "方框偵探" };
-  const OWNER = { v1: "v1", "name-v1": "v1", try: "v2", s1: "v2", s2: "v2", s3: "v2", "name-v2": "v2" };
+  const OWNER = { v1: "v1", "name-v1": "v1", mine: "v2", s1: "v2", s2: "v2", s3: "v2", "name-v2": "v2" };
+  const LABELS = { "做甚麼": 1, "怎樣做": 2, "看到甚麼": 3, "要注意": 4 };
+  /* show each 【part】 of a prompt in its own colour; the copy buttons copy the plain text */
+  const colorize = (text) => text.split(/(?=【(?:做甚麼|怎樣做|看到甚麼|要注意)】)/).map((seg) => {
+    const m = seg.match(/^【(做甚麼|怎樣做|看到甚麼|要注意)】/);
+    if (!m) return esc(seg);
+    return `<span class="seg k${LABELS[m[1]]}"><b class="lab">【${m[1]}】</b>${esc(seg.slice(m[0].length).replace(/\n$/, ""))}</span>`;
+  }).join("");
+  const PARTS = [
+    { k: 1, label: "做甚麼", q: "電腦要做甚麼？揀一個", many: false, opts: [
+      ["找紅色積木", "請幫我寫一個 Python 程式「方框偵探」：用電腦鏡頭找出紅色積木。"],
+      ["找紅、黃、綠、藍積木", "請幫我寫一個 Python 程式「方框偵探」：用電腦鏡頭找出紅、黃、綠、藍四種顏色的積木。"]] },
+    { k: 2, label: "怎樣做", q: "用甚麼方法？揀一個", many: false, opts: [
+      ["用 R、G、B 數字判斷", "像顏色偵探一樣，用 R、G、B 數字判斷顏色。"],
+      ["讓 AI 自己想", "方法由你決定，再用簡單的說話告訴我你怎樣做。"]] },
+    { k: 3, label: "看到甚麼", q: "畫面要見到甚麼？可以揀多個", many: true, opts: [
+      ["方框圈住每一粒", "每一粒積木都用方框圈住。"],
+      ["方框和積木同色", "方框的顏色和積木一樣。"],
+      ["寫上英文名", "方框上面寫顏色的英文名，例如 RED。"],
+      ["數一數有幾粒", "畫面上面寫出每種顏色有幾粒。"]] },
+    { k: 4, label: "要注意", q: "一定要跟的規則，最好全部保留", many: true, opts: [
+      ["按 Q 或 Esc 才停", "一直運行，按 Q 或 Esc 才停。"],
+      ["只開一個視窗", "只開一個視窗。"],
+      ["畫面上的字用英文", "畫面上的字用英文。"]] },
+  ];
+  if (!S.mine || typeof S.mine !== "object") S.mine = { 1: [], 2: [], 3: [], 4: [0, 1, 2] };
+  const picked = (k) => (Array.isArray(S.mine[k]) ? S.mine[k] : []).filter((i) => PARTS[k - 1].opts[i]).sort();
+  const mineText = () => PARTS.filter((p) => picked(p.k).length)
+    .map((p) => `【${p.label}】` + picked(p.k).map((i) => p.opts[i][1]).join("")).join("\n");
+  const builderHTML = () => {
+    const missing = PARTS.filter((p) => !picked(p.k).length).map((p) => p.label);
+    return `<div class="builder">${PARTS.map((p) => `<div class="brow k${p.k}"><div class="bq"><b class="lab">【${p.label}】</b><small>${p.q}</small></div><div class="bopts">${
+      p.opts.map(([t], i) => { const on = picked(p.k).includes(i); return `<button type="button" class="chip${on ? " on" : ""}" data-part="${p.k}" data-opt="${i}" aria-pressed="${on}">${t}</button>`; }).join("")}</div></div>`).join("")}</div>
+      <div class="composer"><div class="composer-bar">${ic("chat")}<span>我的提示詞（自動砌好）</span></div><pre class="composer-text">${mineText() ? colorize(mineText()) : '<span style="color:var(--faint)">先在上面揀，提示詞會在這裏出現。</span>'}</pre></div>
+      ${missing.length ? `<p class="missing">還沒有揀：${missing.map((l) => `【${l}】`).join("")}——少了這部分，AI 要自己估。</p>` : ""}
+      ${copyBtn("mine", "複製我的提示詞")}`;
+  };
 
   const ICON = {
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
@@ -280,7 +333,7 @@
   const copyBtn = (key, label, big = true) =>
     `<div class="copy-row"><button type="button" class="btn primary${big ? " big" : ""}" data-copy="${key}">${ic("copy")}<span>${label}</span></button><span class="stamp" id="stamp-${key}">已複製！</span></div>`;
   const promptBox = (key, label, small = false) =>
-    `<div class="composer${small ? " small" : ""}"><div class="composer-bar">${ic("chat")}<span>貼去「問 DeepSeek 關於你嘅程式…」</span></div><pre class="composer-text">${esc(PROMPTS[key])}</pre></div>${copyBtn(key, label)}`;
+    `<div class="composer${small ? " small" : ""}"><div class="composer-bar">${ic("chat")}<span>貼去「問 DeepSeek 關於你嘅程式…」</span></div><pre class="composer-text">${colorize(PROMPTS[key])}</pre></div>${copyBtn(key, label)}`;
   const nameBox = (key) =>
     `<div class="namebox"><code>${NAMES[key]}</code><span class="ext">.py</span><button type="button" class="btn" data-copy="${key}">${ic("copy")}<span>複製檔名</span></button><span class="stamp" id="stamp-${key}">已複製！</span></div>`;
   const todo = (items) => `<ol class="todo">${items.map(([b, s]) => `<li><div><b>${b}</b>${s ? `<small>${s}</small>` : ""}</div></li>`).join("")}</ol>`;
@@ -326,8 +379,13 @@
             ["想停：按畫面上面的「Q」或「Esc」，或按「停止」", ""]]) + shot("gui-reply.webp", "AI 小老師的回覆，下面有「放入我嘅程式」按鈕", "AI 寫好程式後，按「放入我嘅程式」") + shot("gui-run.webp", "GUI 左邊的 OpenCV 分頁顯示鏡頭畫面，紅色積木被方格框住", "鏡頭畫面在「OpenCV」分頁；右上角有「Q」和「Esc」"))}
         </div>
         <div class="col">
+          ${panel("", "好提示詞＝回答 4 個問題", `<ul class="four">
+            <li class="k1"><b class="lab">【做甚麼】</b><span>要 AI 寫一個怎樣的程式？</span></li>
+            <li class="k2"><b class="lab">【怎樣做】</b><span>用甚麼方法、甚麼規則？數字要寫清楚。</span></li>
+            <li class="k3"><b class="lab">【看到甚麼】</b><span>畫面上要見到甚麼？</span></li>
+            <li class="k4"><b class="lab">【要注意】</b><span>一定要跟的規則，例如怎樣停。</span></li></ul>`)}
+          ${sticky("為甚麼要寫清楚？", ["AI 小老師只會跟你寫的要求做。少了一部分，它就要自己估，可能估錯。", "AI 寫錯了也不用怕：說清楚哪裏不對，叫它再改。"])}
           ${alertBox("不要按「喺電腦試一次」", "AI 小老師下面的「喺電腦試一次」只會試簡單程式，打不開鏡頭。要按上面藍色的「喺電腦試玩」。")}
-          ${sticky("為甚麼提示詞要寫得這麼長？", ["AI 小老師只會跟你寫的要求做。", "要求寫得越清楚，例如<em>用哪個鏡頭、用甚麼規則、怎樣停</em>，寫出來的程式就越準。"])}
           ${trouble(TROUBLE)}
         </div>
       </div>
@@ -338,14 +396,14 @@
       <div class="grid">
         <div class="col">
           ${panel("1", "開新檔案，名稱：", nameBox("name-v1") + `<p class="hint">「作品」→「新增檔案」→ 貼上檔名 →「建立」</p>`)}
-          ${panel("2", "複製提示詞，交給 AI 小老師", promptBox("v1", "複製第 1 版提示詞"))}
+          ${panel("2", "複製提示詞，交給 AI 小老師", `<p class="hint" style="margin:0 0 12px">這段提示詞回答了 4 個問題：<b class="lab k1">做甚麼</b>、<b class="lab k2">怎樣做</b>、<b class="lab k3">看到甚麼</b>、<b class="lab k4">要注意</b>。</p>` + promptBox("v1", "複製第 1 版提示詞"))}
           ${panel("3", "放入程式，運行", todo([
             ["按「放入我嘅程式」", ""],
             ["按藍色「喺電腦試玩」", "鏡頭畫面在左邊「OpenCV」分頁出現。"],
             ["把積木放在畫面中間的方格", "看看 R、G、B 三個數字和答案。"]]))}
         </div>
         <div class="col">
-          ${panel("", "做到了嗎？", goal(["方格在畫面中間", "左上角有 R、G、B 三條長條", "紅色積木放進方格，寫出 RED", "按 Q 或 Esc 才停，不會自己停"]))}
+          ${panel("", "做到了嗎？", goal(["方格在畫面中間", "左上角有 R、G、B 三個數字", "紅色積木放進方格，寫出 RED", "按 Q 或 Esc 才停，不會自己停"]))}
           ${sticky("試一試", ["白紙放進方格，R、G、B 三個數字會怎樣？", "把 <em>DIFF = 40</em> 改成 20，再改成 80：哪一個比較常答 NOT SURE？"])}
           ${trouble(TROUBLE)}
         </div>
@@ -358,20 +416,20 @@
         <div class="col">
           ${panel("", "今次的目標", goal(["每一粒積木都有方框", "方框顏色＝積木顏色，上面寫英文名", "上面顯示每種顏色有幾粒", "一直運行，按 Q 或 Esc 才停"]))}
           ${panel("1", "開新檔案，名稱：", nameBox("name-v2") + `<p class="hint">「作品」→「新增檔案」→ 貼上檔名 →「建立」</p>`)}
-          ${panel("2", "先自己試（2 分鐘）", `<p class="hint" style="margin:0 0 12px">用自己的說話叫 AI 小老師寫。不會打字？先複製這一句，再自己加要求：</p>` + promptBox("try", "複製這一句", true) + `<p class="hint">做不到目標也沒關係，老師會出提示。</p>`)}
+          ${panel("2", "先自己試（2 分鐘）：用按鈕砌提示詞", `<p class="hint" style="margin:0 0 12px">回答 4 個問題：每一行揀一個或多個，下面會自動砌好提示詞。想自己打字也可以！</p><div id="builder">${builderHTML()}</div><p class="hint">做不到目標也沒關係，老師會出提示。</p>`)}
           <div class="wait"><b>提示要等老師說才打開。</b>老師會在第 3、6、8 分鐘出提示。先想一想：電腦怎樣知道積木「在哪裏」？</div>
           <details class="hint"><summary><span class="tag">提示一</span><span class="what">先只找紅色</span><span class="when">${ic("clock")}第 3 分鐘</span>${ic("right").replace("<svg ", "<svg class=\"chev\" ")}</summary><div class="body">
             <p>電腦逐粒像素檢查：紅色變<b>白色</b>，其他變<b>黑色</b>。白色的一忽，就是一粒積木；用方框圈住它。</p>
             ${shot("box-1.webp", "左邊是鏡頭畫面，兩粒紅積木有方框；右邊是黑白圖，紅積木是白色", "左：鏡頭畫面　右：電腦眼中的紅色（黑白圖）")}
-            <div style="margin-top:16px">${promptBox("s1", "複製提示一")}</div></div></details>
+            <div style="margin-top:16px"><p class="tip">提示一會寫一個新程式：貼上就可以。</p>${promptBox("s1", "複製提示一")}</div></div></details>
           <details class="hint"><summary><span class="tag">提示二</span><span class="what">四種顏色一起找</span><span class="when">${ic("clock")}第 6 分鐘</span>${ic("right").replace("<svg ", "<svg class=\"chev\" ")}</summary><div class="body">
             <p>用回第 1 版的 R、G、B 規則，每種顏色各自找一次；方框用同一種顏色，再寫上英文名。</p>
             ${shot("box-2.webp", "四種顏色的積木各自被同色方框圈住，寫着 RED、YELLOW、GREEN、BLUE", "")}
-            <div style="margin-top:16px">${promptBox("s2", "複製提示二")}</div></div></details>
+            <div style="margin-top:16px"><p class="tip">先按 AI 小老師的「＋附上我嘅程式」，再貼上提示二：AI 會看着你現在的程式來修改。</p>${promptBox("s2", "複製提示二")}</div></div></details>
           <details class="hint"><summary><span class="tag">提示三</span><span class="what">數一數，整齊一點</span><span class="when">${ic("clock")}第 8 分鐘</span>${ic("right").replace("<svg ", "<svg class=\"chev\" ")}</summary><div class="body">
             <p>上面加一條數量長條；標籤加底色；先模糊一點、再清走細小的白點，假方框會少很多。</p>
             ${shot("box-goal.webp", "完成版：上面有一條長條寫着每種顏色的數量，標籤有底色", "")}
-            <div style="margin-top:16px">${promptBox("s3", "複製提示三")}</div></div></details>
+            <div style="margin-top:16px"><p class="tip">先按 AI 小老師的「＋附上我嘅程式」，再貼上提示三：AI 會看着你現在的程式來修改。</p>${promptBox("s3", "複製提示三")}</div></div></details>
         </div>
         <div class="col">
           ${alertBox("一次只運行一個鏡頭程式", "運行前，先關閉「AI 鏡頭」。想換程式，先按「Q」或「停止」。")}
@@ -391,7 +449,7 @@
           </ul><p class="hint">全部程式都會一直運行，按 OpenCV 畫面的「Q」或「Esc」，或按「停止」才停。</p>`)}
         </div>
         <div class="col">
-          ${panel("", "方框偵探 10 分鐘", `<table class="times"><tr><td>0–1</td><td>看目標</td></tr><tr><td>1–3</td><td>先自己試，用自己的說話問 AI</td></tr><tr><td>3</td><td>出提示一：只找紅色</td></tr><tr><td>6</td><td>出提示二：四種顏色</td></tr><tr><td>8–10</td><td>出提示三：數一數，整齊一點</td></tr></table>`)}
+          ${panel("", "方框偵探 10 分鐘", `<table class="times"><tr><td>0–1</td><td>看目標</td></tr><tr><td>1–3</td><td>先自己試：用 4 個問題砌提示詞</td></tr><tr><td>3</td><td>出提示一：只找紅色</td></tr><tr><td>6</td><td>出提示二：四種顏色</td></tr><tr><td>8–10</td><td>出提示三：數一數，整齊一點</td></tr></table>`)}
           ${alertBox("用「喺電腦試玩」運行", "AI 小老師下面的「喺電腦試一次」打不開鏡頭。", true)}
         </div>
       </div>
@@ -434,8 +492,17 @@
     const t = ev.target.closest("button");
     if (!t) return;
     if (t.dataset.go !== undefined) return go(+t.dataset.go);
+    if (t.dataset.part) {
+      const k = +t.dataset.part, i = +t.dataset.opt, p = PARTS[k - 1], cur = picked(k);
+      S.mine[k] = p.many ? (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]) : (cur.includes(i) ? [] : [i]);
+      save();
+      const box = document.getElementById("builder");
+      if (box) { box.innerHTML = builderHTML(); const again = box.querySelector(`[data-part="${k}"][data-opt="${i}"]`); if (again) again.focus(); }
+      return;
+    }
     if (t.dataset.copy) {
-      const key = t.dataset.copy, value = PROMPTS[key] ?? NAMES[key];
+      const key = t.dataset.copy, value = key === "mine" ? mineText() : PROMPTS[key] ?? NAMES[key];
+      if (!value) { const span0 = t.querySelector("span"), old0 = span0.textContent; span0.textContent = "先在上面揀"; setTimeout(() => { span0.textContent = old0; }, 1800); return; }
       const span = t.querySelector("span"), old = span.textContent;
       if (await copyText(value)) {
         S.done[OWNER[key]] = true; save();
