@@ -370,7 +370,7 @@
     <button class="btn" type="submit">${ic(OPENED[f] ? "download" : "lock")}${OPENED[f] ? "再下載" : "解鎖下載"}</button>
     <span class="msg${OPENED[f] ? " good" : ""}" role="status" aria-live="polite">${OPENED[f] ? "已解鎖" : ""}</span></form>`; };
   const backup = (f, what) => `<div class="backup"><p><b>AI 寫不到？</b>老師的投影片出現密碼後，在這裏輸入，下載${what}的程式，再用 GUI 的「打開檔案」打開。</p>${unlockForm(f)}</div>`;
-  /* passwords: letters and digits only, small letters, half-width ("Panda 482" = "panda-482") */
+  /* passwords: letters and digits only, small letters, half-width ("Hello 123" = "hello-123") */
   const norm = (t) => (t || "").normalize("NFKC").toLowerCase().replace(/[^a-z0-9]/g, "");
   const unb64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
   async function unlock(file, password) {
